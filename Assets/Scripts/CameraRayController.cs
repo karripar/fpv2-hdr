@@ -42,7 +42,7 @@ public class CameraRayController : MonoBehaviour
         }
         else
         {
-            //ResetHit();
+            ResetHit();
         }
 
     }
@@ -50,15 +50,16 @@ public class CameraRayController : MonoBehaviour
     void DisplayInfoText(string gameObjectName)
     {
         infoText.enabled = true;
-        if (gameObjectName == "InfoText")
+        if (gameObjectName == "Snowman")
         {
-            infoText.text = "Tämä on ensimmäinen info-boksi.";
+            infoText.text = "Tämä on Lumiukko. Malli luotiin blenderillä ja exportattiin Unityyn .fbx tiedostona.";
         }
         else
         {
             infoText.text = "Tämä on placeholder teksti.";
         }
     }
+    
 
     void MoveToScene(string sceneName)
     {
