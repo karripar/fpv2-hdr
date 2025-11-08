@@ -11,25 +11,39 @@ public class CameraRayController : MonoBehaviour
     Slider delaySlider;
     float delayTimer = 0f;
 
+    // New fields for cool feature
+    public Image fadeImage;         // assign a full-screen UI Image (black) in Canvas
+    public AudioSource teleportSound; // assign an AudioSource with a teleport sound
+
+    bool isTeleporting = false;
+
     void Start()
     {
         infoText = GameObject.Find("InfoText").GetComponent<Text>();
         infoText.enabled = false;
         delaySlider = GameObject.Find("DelaySlider").GetComponent<Slider>();
         delaySlider.gameObject.SetActive(false);
+
+        // Optional: if fadeImage wasn’t assigned manually
+        if (fadeImage == null)
+        {
+            fadeImage = GameObject.Find("FadeImage")?.GetComponent<Image>();
+        }
+
+        if (fadeImage != null)
+            fadeImage.color = new Color(0, 0, 0, 0); // fully transparent at start
     }
 
-    // Update is called once per frame
     void Update()
     {
-        Vector3 rayDirection = transform.forward; // no multiplication here
+        if (isTeleporting) return; // prevent raycast during teleport fade
+
+        Vector3 rayDirection = transform.forward;
         Debug.DrawRay(transform.position, rayDirection * 200f, Color.green);
         RaycastHit hit;
 
         if (Physics.Raycast(transform.position, rayDirection, out hit, 50f))
         {
-            //Debug.Log("Hitting something: " + hit.collider.gameObject.name);
-
             if (hit.collider.CompareTag("InfoSpot"))
             {
                 DisplayInfoText(hit.collider.gameObject.name);
@@ -44,7 +58,6 @@ public class CameraRayController : MonoBehaviour
         {
             ResetHit();
         }
-
     }
 
     void DisplayInfoText(string gameObjectName)
@@ -59,18 +72,48 @@ public class CameraRayController : MonoBehaviour
             infoText.text = "Tämä on placeholder teksti.";
         }
     }
-    
 
     void MoveToScene(string sceneName)
     {
-        delayTimer = delayTimer + Time.deltaTime;
+        delayTimer += Time.deltaTime;
         delaySlider.gameObject.SetActive(true);
         delaySlider.value = delayTimer;
+
         if (delayTimer > 2)
         {
-            SceneManager.LoadScene(sceneName);
+            StartCoroutine(TeleportWithFade(sceneName));
         }
     }
+
+    IEnumerator TeleportWithFade(string sceneName)
+{
+    isTeleporting = true;
+
+    if (teleportSound != null)
+        teleportSound.Play();
+
+    // Fade to fully opaque (black or your image)
+    if (fadeImage != null)
+    {
+        Color c = fadeImage.color;
+        float duration = 1f; // fade duration in seconds
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            c.a = Mathf.Clamp01(elapsed / duration); // gradually go from 0 to 1
+            fadeImage.color = c;
+            yield return null;
+        }
+        c.a = 1f;
+        fadeImage.color = c; // ensure fully opaque at end
+    }
+
+    // Load the new scene
+    SceneManager.LoadScene(sceneName);
+}
+
 
     void ResetHit()
     {
@@ -78,5 +121,4 @@ public class CameraRayController : MonoBehaviour
         delaySlider.gameObject.SetActive(false);
         delayTimer = 0f;
     }
-
 }
